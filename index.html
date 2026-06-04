@@ -1,0 +1,2720 @@
+<!doctype html>
+<html lang="id" class="h-full">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Menyusun Flowchart Percobaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/_sdk/element_sdk.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&amp;display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        box-sizing: border-box;
+        font-family: "Nunito", sans-serif;
+      }
+
+      .flowchart-symbol {
+        cursor: grab;
+        transition: all 0.2s ease;
+        user-select: none;
+      }
+
+      .flowchart-symbol:active {
+        cursor: grabbing;
+      }
+
+      .flowchart-symbol:hover {
+        transform: scale(1.05);
+        filter: brightness(1.1);
+      }
+
+      .canvas-symbol {
+        position: absolute;
+        cursor: move;
+        user-select: none;
+        min-width: 80px;
+        min-height: 40px;
+      }
+
+      .canvas-symbol[data-type="decision"] {
+        min-width: 180px;
+        min-height: 80px;
+      }
+
+      .decision-select {
+        pointer-events: auto;
+        position: relative;
+        z-index: 999;
+      }
+
+      .canvas-symbol.selected {
+        outline: 3px solid #3b82f6;
+        outline-offset: 2px;
+      }
+
+      .canvas-symbol .symbol-text {
+        cursor: text;
+        min-width: 20px;
+        outline: none;
+        text-align: center;
+        word-break: break-word;
+        max-width: 100%;
+      }
+
+      .canvas-symbol .symbol-text:focus {
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 4px;
+      }
+
+      .canvas-symbol .delete-btn {
+        position: absolute;
+        top: -8px;
+        right: -8px;
+        width: 20px;
+        height: 20px;
+        background: #ef4444;
+        border-radius: 50%;
+        color: white;
+        font-size: 12px;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        z-index: 10;
+        border: none;
+      }
+
+      .canvas-symbol:hover .delete-btn,
+      .canvas-symbol.selected .delete-btn {
+        display: flex;
+      }
+
+      .canvas-symbol .connector {
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        background: #6366f1;
+        border-radius: 50%;
+        cursor: crosshair;
+        opacity: 0;
+        transition: opacity 0.2s;
+      }
+
+      .canvas-symbol:hover .connector,
+      .canvas-symbol.selected .connector {
+        opacity: 1;
+      }
+
+      .connector-top {
+        top: -5px;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+      .connector-bottom {
+        bottom: -5px;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+      .connector-left {
+        left: -5px;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+      .connector-right {
+        right: -5px;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+
+      .pulse-glow {
+        animation: pulseGlow 2s infinite;
+      }
+
+      @keyframes pulseGlow {
+        0%,
+        100% {
+          box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
+        }
+        50% {
+          box-shadow: 0 0 40px rgba(59, 130, 246, 0.6);
+        }
+      }
+
+      .float-animation {
+        animation: floatAnim 3s ease-in-out infinite;
+      }
+
+      @keyframes floatAnim {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-10px);
+        }
+      }
+
+      .slide-in {
+        animation: slideIn 0.5s ease-out;
+      }
+
+      @keyframes slideIn {
+        from {
+          opacity: 0;
+          transform: translateY(30px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .success-animation {
+        animation: successPulse 0.6s ease-out;
+      }
+
+      @keyframes successPulse {
+        0% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.1);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+
+      .experiment-animation {
+        animation: experimentRun 0.8s ease-in-out;
+      }
+
+      @keyframes experimentRun {
+        0% {
+          opacity: 0;
+          transform: scale(0.8);
+        }
+        100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      .diamond-shape {
+        transform: rotate(45deg);
+      }
+
+      .diamond-content {
+        transform: rotate(-45deg);
+      }
+
+      .slider-container {
+        position: relative;
+        overflow: hidden;
+      }
+
+      .slider-handle {
+        cursor: ew-resize;
+        touch-action: none;
+      }
+
+      .shake-animation {
+        animation: shake 0.5s ease-in-out;
+      }
+
+      @keyframes shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        25% {
+          transform: translateX(-10px);
+        }
+        75% {
+          transform: translateX(10px);
+        }
+      }
+
+      .running-highlight {
+        animation: runHighlight 0.5s ease-in-out infinite alternate;
+      }
+
+      @keyframes runHighlight {
+        0% {
+          filter: brightness(1);
+        }
+        100% {
+          filter: brightness(1.3);
+          box-shadow: 0 0 20px rgba(34, 197, 94, 0.8);
+        }
+      }
+
+      .log-entry {
+        animation: logSlide 0.3s ease-out;
+      }
+
+      @keyframes logSlide {
+        from {
+          opacity: 0;
+          transform: translateX(-10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateX(0);
+        }
+      }
+
+      #flowchart-canvas {
+        background-image: radial-gradient(
+          circle,
+          rgba(100, 116, 139, 0.3) 1px,
+          transparent 1px
+        );
+        background-size: 20px 20px;
+      }
+
+      .connection-line {
+        pointer-events: none;
+        stroke: #6366f1;
+        stroke-width: 2;
+      }
+
+      /* Virtual Keyboard Styles */
+      .keyboard-key {
+        min-width: 36px;
+        height: 40px;
+        background: linear-gradient(to bottom, #4b5563, #374151);
+        border: 1px solid #6b7280;
+        border-radius: 6px;
+        color: white;
+        font-weight: bold;
+        font-size: 14px;
+        cursor: pointer;
+        transition: all 0.1s ease;
+        box-shadow:
+          0 2px 4px rgba(0, 0, 0, 0.3),
+          inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      }
+
+      .keyboard-key:hover {
+        background: linear-gradient(to bottom, #6b7280, #4b5563);
+        transform: translateY(-1px);
+      }
+
+      .keyboard-key:active {
+        background: linear-gradient(to bottom, #374151, #1f2937);
+        transform: translateY(1px);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+      }
+
+      .keyboard-key-wide {
+        min-width: 70px;
+        font-size: 12px;
+      }
+
+      .keyboard-key-space {
+        min-width: 200px;
+      }
+
+      .keyboard-key-enter {
+        min-width: 90px;
+        background: linear-gradient(to bottom, #22c55e, #16a34a);
+        border-color: #22c55e;
+      }
+
+      .keyboard-key-enter:hover {
+        background: linear-gradient(to bottom, #4ade80, #22c55e);
+      }
+
+      .caps-active {
+        background: linear-gradient(to bottom, #3b82f6, #2563eb) !important;
+        border-color: #3b82f6 !important;
+      }
+
+      .symbols-active {
+        background: linear-gradient(to bottom, #8b5cf6, #7c3aed) !important;
+        border-color: #8b5cf6 !important;
+      }
+
+      @keyframes keyPress {
+        0% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(0.95);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+
+      .key-pressed {
+        animation: keyPress 0.1s ease;
+      }
+    </style>
+    <style>
+      @view-transition {
+        navigation: auto;
+      }
+    </style>
+    <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+    <script
+      src="https://cdn.tailwindcss.com/3.4.17"
+      type="text/javascript"
+    ></script>
+    <script
+      src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"
+      type="text/javascript"
+    ></script>
+    <script src="/_sdk/telemetry_sdk.js"></script>
+  </head>
+  <body
+    class="h-full overflow-hidden bg-gradient-to-br from-indigo-900 via-purple-900 to-slate-900"
+  >
+    <!-- Screen 1: Bumper -->
+    <div
+      id="screen-bumper"
+      class="h-full w-full flex flex-col items-center justify-center p-8"
+    >
+      <div class="text-center slide-in">
+        <h1 class="text-6xl font-black text-white mb-4">
+          Menyusun
+          <span
+            class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-400 to-purple-400"
+            ><em>Flowchart</em></span
+          >
+        </h1>
+        <h2 class="text-3xl font-bold text-slate-300 mb-2">Percobaan</h2>
+        <p class="text-xl text-slate-400 mb-8">Simulasi Virtual Interaktif</p>
+
+        <button
+          type="button"
+          onclick="showSimulator()"
+          class="bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 hover:from-blue-400 hover:via-purple-400 hover:to-pink-400 text-white font-black text-2xl px-12 py-5 rounded-2xl shadow-2xl transform hover:scale-105 transition-all duration-300 pulse-glow cursor-pointer"
+        >
+          🚀 Mulai Simulasi
+        </button>
+      </div>
+    </div>
+    <!-- Screen 3: Simulator -->
+    <div id="screen-simulator" class="h-full w-full hidden flex-col">
+      <!-- Header -->
+      <header
+        class="bg-gradient-to-r from-slate-800 to-slate-900 py-2 px-4 flex justify-between items-center border-b border-slate-700"
+      >
+        <div class="flex items-center gap-3">
+          <button
+            onclick="showBumper()"
+            class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded-lg flex items-center gap-2 transition-all text-sm cursor-pointer"
+          >
+            <svg
+              class="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              viewbox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M10 19l-7-7m0 0l7-7m-7 7h18"
+              />
+            </svg>
+            Kembali
+          </button>
+          <h1 class="text-white font-bold text-lg">
+            🔬 Simulator <em>Flowchart</em>
+          </h1>
+        </div>
+        <div class="flex items-center gap-3">
+          <button
+            onclick="showGuideModal()"
+            class="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-lg flex items-center gap-2 transition-all text-sm cursor-pointer"
+          >
+            <svg
+              class="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              viewbox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
+            </svg>
+            Petunjuk
+          </button>
+          <div
+            id="score-display"
+            class="bg-gradient-to-r from-blue-600 to-purple-600 text-white font-bold px-4 py-1.5 rounded-lg text-sm"
+          >
+            ✅ Soal: <span id="question-num">1</span>/<span id="total-questions"
+              >5</span
+            >
+          </div>
+        </div>
+      </header>
+      <!-- Main Content -->
+      <main class="flex-1 flex overflow-hidden">
+        <!-- Left Panel: Instructions/Soal & Symbol Library -->
+        <aside
+          class="w-64 bg-slate-800 border-r border-slate-700 flex flex-col"
+        >
+          <!-- Soal/Instruction Panel -->
+          <div class="p-3 border-b border-slate-700">
+            <div class="flex items-center justify-between mb-2">
+              <h2 class="text-white font-bold text-sm flex items-center gap-2">
+                <span class="text-lg">📋</span> Soal
+              </h2>
+              <div class="flex gap-1">
+                <button
+                  onclick="prevQuestion()"
+                  class="bg-slate-600 hover:bg-slate-500 text-white w-7 h-7 rounded flex items-center justify-center text-xs"
+                >
+                  ◀
+                </button>
+                <button
+                  onclick="nextQuestion()"
+                  class="bg-slate-600 hover:bg-slate-500 text-white w-7 h-7 rounded flex items-center justify-center text-xs"
+                >
+                  ▶
+                </button>
+              </div>
+            </div>
+            <div
+              id="question-box"
+              class="bg-gradient-to-br from-indigo-900/50 to-purple-900/50 rounded-xl p-3 border border-indigo-500/30"
+            >
+              <div class="flex items-center gap-2 mb-2">
+                <span
+                  id="question-number"
+                  class="bg-indigo-500 text-white text-xs font-bold px-2 py-0.5 rounded-full"
+                  >Soal 1</span
+                >
+                <span id="question-total" class="text-indigo-300 text-xs"
+                  >dari 5</span
+                >
+              </div>
+              <p
+                id="question-text"
+                class="text-white text-sm font-medium leading-relaxed"
+              ></p>
+            </div>
+          </div>
+          <!-- Symbol Library -->
+          <div class="flex-1 p-3 overflow-y-auto">
+            <h2
+              class="text-white font-bold text-sm mb-3 flex items-center gap-2"
+            >
+              <span class="text-lg">🔷</span> Simbol <em>Flowchart</em>
+            </h2>
+            <p class="text-slate-400 text-xs mb-3">
+              👇 Seret ke canvas &amp; hubungkan
+            </p>
+            <div id="symbol-library" class="space-y-3">
+              <!-- Pre-made symbols will be loaded here dynamically -->
+            </div>
+          </div>
+        </aside>
+        <!-- Center Panel: Flowchart Canvas -->
+        <section
+          class="flex-1 bg-gradient-to-br from-slate-900 to-slate-800 p-3 flex flex-col"
+        >
+          <div class="flex justify-between items-center mb-2">
+            <h2 class="text-white font-bold text-sm">
+              📊 Canvas <em>Flowchart</em>
+            </h2>
+            <div class="flex gap-2">
+              <button
+                type="button"
+                onclick="resetCurrentQuestion()"
+                class="bg-orange-600 hover:bg-orange-500 text-white px-3 py-1.5 rounded-lg transition-all text-sm cursor-pointer"
+              >
+                🔄 Reset
+              </button>
+              <button
+                type="button"
+                onclick="runSimulation()"
+                class="bg-green-600 hover:bg-green-500 text-white px-4 py-1.5 rounded-lg transition-all font-bold text-sm cursor-pointer"
+              >
+                ▶ Jalankan
+              </button>
+            </div>
+          </div>
+          <!-- Canvas Area -->
+          <div
+            id="flowchart-canvas"
+            class="flex-1 bg-slate-800/50 rounded-xl border-2 border-slate-600 relative overflow-hidden"
+            ondrop="handleCanvasDrop(event)"
+            ondragover="handleCanvasDragOver(event)"
+          >
+            <!-- SVG for connection lines -->
+            <svg
+              id="connections-svg"
+              class="absolute inset-0 w-full h-full pointer-events-none"
+              style="z-index: 1"
+            ></svg
+            ><!-- Symbols will be placed here -->
+            <div id="canvas-symbols" class="absolute inset-0"></div>
+            <!-- Empty state hint -->
+            <div
+              id="canvas-hint"
+              class="absolute inset-0 flex items-center justify-center pointer-events-none"
+            >
+              <div class="text-center text-slate-500">
+                <svg
+                  class="w-16 h-16 mx-auto mb-3 opacity-30"
+                  fill="none"
+                  stroke="currentColor"
+                  viewbox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"
+                  />
+                </svg>
+                <p class="font-semibold">Seret dan hubungkan simbol</p>
+                <p class="text-xs">dalam urutan yang benar!</p>
+              </div>
+            </div>
+          </div>
+        </section>
+        <!-- Right Panel: Simulation & Log -->
+        <aside
+          class="w-72 bg-slate-800 p-3 border-l border-slate-700 flex flex-col"
+        >
+          <h2 class="text-white font-bold text-sm mb-2 flex items-center gap-2">
+            <span class="text-lg">🎬</span> Simulasi
+          </h2>
+          <!-- Simulation Display -->
+          <div
+            id="simulation-display"
+            class="h-40 bg-gradient-to-br from-slate-900 to-slate-700 rounded-xl border border-slate-600 overflow-hidden relative mb-3"
+          >
+            <div
+              id="simulation-content"
+              class="h-full flex flex-col items-center justify-center p-4"
+            >
+              <div class="text-center text-slate-400">
+                <svg
+                  class="w-12 h-12 mx-auto mb-2 opacity-50"
+                  fill="none"
+                  stroke="currentColor"
+                  viewbox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"
+                  />
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
+                </svg>
+                <p class="font-semibold text-xs">Tekan "Jalankan"</p>
+                <p class="text-xs">untuk melihat simulasi</p>
+              </div>
+            </div>
+          </div>
+          <!-- Log Panel -->
+          <div class="flex-1 flex flex-col min-h-0">
+            <h3
+              class="text-white font-bold text-sm mb-2 flex items-center gap-2"
+            >
+              <span>📋</span> Log Eksekusi
+            </h3>
+            <div
+              id="log-panel"
+              class="flex-1 bg-slate-900/50 rounded-xl border border-slate-600 p-2 overflow-y-auto"
+            >
+              <div id="log-content" class="space-y-1 text-xs">
+                <div class="text-slate-500 italic">Belum ada aktivitas...</div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </main>
+    </div>
+    <!-- Guide Modal -->
+    <div
+      id="guide-modal"
+      class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50 p-4"
+    >
+      <div
+        class="bg-slate-800 rounded-2xl max-w-2xl w-full max-h-[90%] overflow-y-auto shadow-2xl border border-slate-700"
+      >
+        <div
+          class="sticky top-0 bg-gradient-to-r from-blue-600 to-purple-600 p-4 rounded-t-2xl flex justify-between items-center"
+        >
+          <h2 class="text-white font-bold text-xl flex items-center gap-2">
+            <span class="text-2xl">📖</span> Petunjuk Penggunaan
+          </h2>
+          <button
+            onclick="hideGuideModal()"
+            class="bg-white/20 hover:bg-white/30 text-white w-8 h-8 rounded-full flex items-center justify-center transition-all"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="p-5 space-y-4">
+          <!-- Symbol Guide -->
+          <div class="bg-slate-700/50 rounded-xl p-4">
+            <h3 class="text-white font-bold mb-3 flex items-center gap-2">
+              <span>🔷</span> Simbol-Simbol <em>Flowchart</em>
+            </h3>
+            <div class="space-y-2">
+              <div class="flex items-center gap-3">
+                <div
+                  class="w-16 h-6 bg-green-500 rounded-full flex items-center justify-center text-white text-xs font-bold"
+                >
+                  Mulai
+                </div>
+                <div class="text-slate-300 text-sm">
+                  <strong class="text-white"><em>Terminator</em></strong> -
+                  Awal/akhir
+                </div>
+              </div>
+              <div class="flex items-center gap-3">
+                <div
+                  class="w-16 h-6 bg-blue-500 rounded flex items-center justify-center text-white text-xs font-bold"
+                >
+                  Proses
+                </div>
+                <div class="text-slate-300 text-sm">
+                  <strong class="text-white"><em>Process</em></strong> - Langkah
+                  aksi
+                </div>
+              </div>
+              <div class="flex items-center gap-3">
+                <div
+                  class="w-6 h-6 bg-yellow-500 diamond-shape flex items-center justify-center text-white text-xs font-bold"
+                >
+                  <span class="diamond-content">?</span>
+                </div>
+                <div class="text-slate-300 text-sm">
+                  <strong class="text-white"><em>Decision</em></strong> -
+                  Ya/Tidak
+                </div>
+              </div>
+              <div class="flex items-center gap-3">
+                <div
+                  class="w-16 h-6 bg-purple-500 skew-x-[-10deg] flex items-center justify-center text-white text-xs font-bold"
+                >
+                  <span class="skew-x-[10deg]">Data</span>
+                </div>
+                <div class="text-slate-300 text-sm">
+                  <strong class="text-white"><em>Input/Output</em></strong> -
+                  Data masuk/keluar
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- How to Use -->
+          <div class="bg-slate-700/50 rounded-xl p-4">
+            <h3 class="text-white font-bold mb-3 flex items-center gap-2">
+              <span>🎮</span> Cara Menggunakan
+            </h3>
+            <ol
+              class="space-y-2 text-slate-300 text-sm list-decimal list-inside"
+            >
+              <li>
+                <strong class="text-white">Baca soal</strong> di panel kiri atas
+              </li>
+              <li>
+                <strong class="text-white">Seret simbol</strong> dari panel kiri
+                ke canvas
+              </li>
+              <li>
+                <strong class="text-white">Ketuk 2x (double tap)</strong> pada
+                simbol untuk edit teks
+              </li>
+              <li>
+                <strong class="text-white">Geser simbol</strong> untuk mengatur
+                posisi
+              </li>
+              <li>
+                <strong class="text-white">Hubungkan simbol</strong> dengan
+                menyeret dari titik konektor
+              </li>
+              <li>
+                <strong class="text-white">Tekan "Jalankan"</strong> untuk
+                menjalankan simulasi
+              </li>
+            </ol>
+          </div>
+          <!-- Tips -->
+          <div
+            class="bg-gradient-to-r from-yellow-600/30 to-orange-600/30 rounded-xl p-4 border border-yellow-500/30"
+          >
+            <h3 class="text-yellow-300 font-bold mb-2 flex items-center gap-2">
+              <span>💡</span> Tips
+            </h3>
+            <ul class="space-y-1 text-yellow-100/80 text-sm">
+              <li>• Selalu mulai dengan simbol <strong>Mulai</strong></li>
+              <li>• Selalu akhiri dengan simbol <strong>Selesai</strong></li>
+              <li>• Hubungkan simbol sesuai urutan!</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Error Modal -->
+    <div
+      id="error-modal"
+      class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50 p-4"
+    >
+      <div
+        class="bg-gradient-to-br from-red-700 to-red-900 rounded-2xl w-full max-w-md shadow-2xl text-center p-8 shake-animation border-4 border-red-500"
+      >
+        <div class="text-6xl mb-4">⚠️</div>
+        <h2 class="text-white font-black text-2xl mb-2">Oops! Ada Kesalahan</h2>
+        <p id="error-message" class="text-red-100 mb-4">
+          Susunan <em>flowchart</em> belum tepat.
+        </p>
+        <div class="bg-red-800/50 rounded-xl p-4 mb-6 text-left">
+          <p class="text-red-200 text-sm font-semibold mb-2">💡 Petunjuk:</p>
+          <p id="error-hint" class="text-red-100 text-sm"></p>
+        </div>
+        <button
+          onclick="hideErrorModal()"
+          class="bg-white text-red-600 font-bold px-8 py-3 rounded-xl hover:bg-red-50 transition-all"
+        >
+          Coba Lagi
+        </button>
+      </div>
+    </div>
+    <!-- Success Modal -->
+    <div
+      id="success-modal"
+      class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50 p-4"
+    >
+      <div
+        class="bg-gradient-to-br from-green-600 to-emerald-700 rounded-2xl w-full max-w-md shadow-2xl text-center p-8 success-animation"
+      >
+        <div class="text-6xl mb-4">🎉</div>
+        <h2 class="text-white font-black text-2xl mb-2">Luar Biasa!</h2>
+        <p class="text-green-100 mb-4"><em>Flowchart</em> kamu sudah benar!</p>
+        <p class="text-white text-lg font-bold mb-6">
+          +<span id="earned-points">10</span> Poin ⭐
+        </p>
+        <button
+          onclick="hideSuccessModal()"
+          class="bg-white text-green-600 font-bold px-8 py-3 rounded-xl hover:bg-green-50 transition-all"
+        >
+          Lanjutkan
+        </button>
+      </div>
+    </div>
+    <!-- Virtual Keyboard Modal -->
+    <div
+      id="keyboard-modal"
+      class="fixed inset-0 bg-black/50 hidden items-end justify-center z-50"
+    >
+      <div
+        class="w-full max-w-4xl bg-gradient-to-b from-slate-700 to-slate-800 rounded-t-2xl shadow-2xl p-3 border-t-2 border-slate-600"
+      >
+        <!-- Header with input preview -->
+        <div class="flex justify-between items-center mb-3">
+          <div class="flex-1 bg-slate-900 rounded-lg px-4 py-2 mr-3">
+            <p class="text-slate-400 text-xs mb-1">Mengedit simbol:</p>
+            <p
+              id="keyboard-preview"
+              class="text-white font-bold text-lg truncate"
+            >
+              Teks
+            </p>
+          </div>
+          <button
+            type="button"
+            onclick="hideKeyboard()"
+            class="bg-red-500 hover:bg-red-400 text-white w-10 h-10 rounded-lg flex items-center justify-center font-bold text-xl transition-all cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+        <!-- Keyboard Layout -->
+        <div id="keyboard-container" class="space-y-1.5">
+          <!-- Main keyboard rows -->
+          <div id="main-keyboard">
+            <!-- Row 1: Numbers -->
+            <div class="flex justify-center gap-1 mb-1.5">
+              <button class="keyboard-key" data-key="1">1</button>
+              <button class="keyboard-key" data-key="2">2</button>
+              <button class="keyboard-key" data-key="3">3</button>
+              <button class="keyboard-key" data-key="4">4</button>
+              <button class="keyboard-key" data-key="5">5</button>
+              <button class="keyboard-key" data-key="6">6</button>
+              <button class="keyboard-key" data-key="7">7</button>
+              <button class="keyboard-key" data-key="8">8</button>
+              <button class="keyboard-key" data-key="9">9</button>
+              <button class="keyboard-key" data-key="0">0</button>
+              <button
+                class="keyboard-key keyboard-key-wide"
+                data-action="backspace"
+              >
+                ⌫
+              </button>
+            </div>
+            <!-- Row 2: QWERTY top -->
+            <div class="flex justify-center gap-1 mb-1.5">
+              <button class="keyboard-key" data-key="q">q</button>
+              <button class="keyboard-key" data-key="w">w</button>
+              <button class="keyboard-key" data-key="e">e</button>
+              <button class="keyboard-key" data-key="r">r</button>
+              <button class="keyboard-key" data-key="t">t</button>
+              <button class="keyboard-key" data-key="y">y</button>
+              <button class="keyboard-key" data-key="u">u</button>
+              <button class="keyboard-key" data-key="i">i</button>
+              <button class="keyboard-key" data-key="o">o</button>
+              <button class="keyboard-key" data-key="p">p</button>
+            </div>
+            <!-- Row 3: QWERTY middle -->
+            <div class="flex justify-center gap-1 mb-1.5">
+              <button class="keyboard-key" data-key="a">a</button>
+              <button class="keyboard-key" data-key="s">s</button>
+              <button class="keyboard-key" data-key="d">d</button>
+              <button class="keyboard-key" data-key="f">f</button>
+              <button class="keyboard-key" data-key="g">g</button>
+              <button class="keyboard-key" data-key="h">h</button>
+              <button class="keyboard-key" data-key="j">j</button>
+              <button class="keyboard-key" data-key="k">k</button>
+              <button class="keyboard-key" data-key="l">l</button>
+            </div>
+            <!-- Row 4: QWERTY bottom -->
+            <div class="flex justify-center gap-1 mb-1.5">
+              <button
+                class="keyboard-key keyboard-key-wide"
+                data-action="caps"
+                id="caps-key"
+              >
+                Caps
+              </button>
+              <button class="keyboard-key" data-key="z">z</button>
+              <button class="keyboard-key" data-key="x">x</button>
+              <button class="keyboard-key" data-key="c">c</button>
+              <button class="keyboard-key" data-key="v">v</button>
+              <button class="keyboard-key" data-key="b">b</button>
+              <button class="keyboard-key" data-key="n">n</button>
+              <button class="keyboard-key" data-key="m">m</button>
+              <button
+                class="keyboard-key keyboard-key-wide"
+                data-action="symbols"
+                id="symbols-key"
+              >
+                ?123
+              </button>
+            </div>
+          </div>
+          <!-- Symbols Layout (hidden by default) -->
+          <div id="symbols-layout" class="hidden">
+            <!-- Row 1: Symbols -->
+            <div class="flex justify-center gap-1 mb-1.5">
+              <button class="keyboard-key" data-key="!">!</button>
+              <button class="keyboard-key" data-key="@">@</button>
+              <button class="keyboard-key" data-key="#">#</button>
+              <button class="keyboard-key" data-key="$">$</button>
+              <button class="keyboard-key" data-key="%">%</button>
+              <button class="keyboard-key" data-key="^">^</button>
+              <button class="keyboard-key" data-key="&amp;">&amp;</button>
+              <button class="keyboard-key" data-key="*">*</button>
+              <button class="keyboard-key" data-key="(">(</button>
+              <button class="keyboard-key" data-key=")">)</button>
+              <button
+                class="keyboard-key keyboard-key-wide"
+                data-action="backspace"
+              >
+                ⌫
+              </button>
+            </div>
+            <div class="flex justify-center gap-1 mb-1.5">
+              <button class="keyboard-key" data-key="-">-</button>
+              <button class="keyboard-key" data-key="_">_</button>
+              <button class="keyboard-key" data-key="=">=</button>
+              <button class="keyboard-key" data-key="+">+</button>
+              <button class="keyboard-key" data-key="[">[</button>
+              <button class="keyboard-key" data-key="]">]</button>
+              <button class="keyboard-key" data-key="{">{</button>
+              <button class="keyboard-key" data-key="}">}</button>
+              <button class="keyboard-key" data-key="\">\</button>
+              <button class="keyboard-key" data-key="|">|</button>
+            </div>
+            <div class="flex justify-center gap-1 mb-1.5">
+              <button class="keyboard-key" data-key=";">;</button>
+              <button class="keyboard-key" data-key=":">:</button>
+              <button class="keyboard-key" data-key="'">'</button>
+              <button class="keyboard-key" data-key='"'>"</button>
+              <button class="keyboard-key" data-key="<">&lt;</button>
+              <button class="keyboard-key" data-key=">">&gt;</button>
+              <button class="keyboard-key" data-key="/">/</button>
+              <button class="keyboard-key" data-key="`">`</button>
+              <button class="keyboard-key" data-key="~">~</button>
+              <button
+                class="keyboard-key keyboard-key-wide"
+                data-action="symbols"
+                id="symbols-key-2"
+              >
+                ABC
+              </button>
+            </div>
+          </div>
+          <!-- Row 5: Space and special (always visible) -->
+          <div class="flex justify-center gap-1">
+            <button class="keyboard-key" data-key=",">,</button>
+            <button class="keyboard-key keyboard-key-space" data-key=" ">
+              Spasi
+            </button>
+            <button class="keyboard-key" data-key=".">.</button>
+            <button class="keyboard-key" data-key="?">?</button>
+            <button
+              type="button"
+              class="keyboard-key keyboard-key-enter"
+              data-action="done"
+              onclick="handleKeyboardAction('done')"
+              style="cursor: pointer"
+            >
+              Selesai
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script>
+      // Application State
+      let score = 0;
+      let currentQuestionIndex = 0;
+      let canvasSymbols = [];
+      let connections = [];
+      let currentLibrarySymbols = [];
+      let selectedSymbol = null;
+      let isDragging = false;
+      let dragOffset = { x: 0, y: 0 };
+      let isConnecting = false;
+      let connectionStart = null;
+      let symbolIdCounter = 0;
+
+      // Track completed questions
+      const completedQuestions = new Set();
+
+      // Questions/Soal Data dengan Library Symbols
+      const questions = [
+        {
+          id: 1,
+          title: "Membuat Teh Manis",
+          instructions: [
+            "1️⃣ Mulai",
+            "2️⃣ Siapkan bahan",
+            "3️⃣ Rebus air",
+            "4️⃣ Masukkan teh",
+            "5️⃣ Tambah gula",
+            "6️⃣ Aduk",
+            "7️⃣ Selesai",
+          ],
+          note: "💡 Keterangan: Seret semua 7 simbol ke Canvas dalam urutan yang benar!",
+          librarySymbols: [
+            { type: "start", text: "Mulai" },
+            { type: "process", text: "Siapkan bahan" },
+            { type: "process", text: "Rebus air" },
+            { type: "process", text: "Masukkan teh" },
+            { type: "process", text: "Tambah gula" },
+            { type: "process", text: "Aduk" },
+            { type: "end", text: "Selesai" },
+          ],
+          expectedOrder: [
+            "Mulai",
+            "Siapkan bahan",
+            "Rebus air",
+            "Masukkan teh",
+            "Tambah gula",
+            "Aduk",
+            "Selesai",
+          ],
+          simulation: {
+            "Siapkan bahan": {
+              emoji: "🧺",
+              text: "Menyiapkan bahan...",
+            },
+
+            "Rebus air": {
+              emoji: "🔥",
+              text: "Merebus air...",
+            },
+
+            "Masukkan teh": {
+              emoji: "🍵",
+              text: "Memasukkan teh...",
+            },
+
+            "Tambah gula": {
+              emoji: "🧂",
+              text: "Menambah gula...",
+            },
+
+            Aduk: {
+              emoji: "🥄",
+              text: "Mengaduk...",
+            },
+
+            Selesai: {
+              emoji: "☕",
+              text: "Teh siap disajikan!",
+              special: true,
+            },
+          },
+        },
+        {
+          id: 2,
+          title: "Menyiram Tanaman",
+          instructions: [
+            "1️⃣ Mulai",
+            "2️⃣ Ambil alat siram",
+            "3️⃣ Isi air",
+            "4️⃣ Cek: Apakah tanah kering?",
+            "5️⃣ Siram",
+            "6️⃣ Selesai",
+          ],
+
+          note: "💡 Keterangan: Seret semua 6 simbol termasuk 1 keputusan (diamond)!",
+
+          librarySymbols: [
+            { type: "start", text: "Mulai" },
+
+            { type: "process", text: "Ambil alat siram" },
+
+            { type: "process", text: "Isi air" },
+
+            {
+              type: "decision",
+              text: "Tanah kering?",
+              yes: "Siram",
+              no: "Selesai",
+            },
+
+            { type: "process", text: "Siram" },
+
+            { type: "end", text: "Selesai" },
+          ],
+
+          decisionExpected: {
+            yes: [
+              "Mulai",
+              "Ambil alat siram",
+              "Isi air",
+              "Tanah kering?",
+              "Siram",
+              "Selesai",
+            ],
+
+            no: [
+              "Mulai",
+              "Ambil alat siram",
+              "Isi air",
+              "Tanah kering?",
+              "Selesai",
+            ],
+          },
+
+          simulation: {
+            "Ambil alat siram": {
+              emoji: "🚿",
+              text: "Mengambil alat siram...",
+            },
+
+            "Isi air": {
+              emoji: "💧",
+              text: "Mengisi air...",
+            },
+
+            "Tanah kering?": {
+              emoji: "🌱",
+              text: "Mengecek kondisi tanah...",
+            },
+
+            Siram: {
+              emoji: "💦",
+              text: "Menyiram tanaman...",
+            },
+
+            Selesai: {
+              emoji: "🏁",
+              text: "Proses selesai.",
+              special: true,
+            },
+          },
+        },
+        {
+          id: 3,
+          title: "Mencuci Tangan",
+          instructions: [
+            "1️⃣ Mulai",
+            "2️⃣ Nyalakan keran",
+            "3️⃣ Basahi tangan",
+            "4️⃣ Ambil sabun",
+            "5️⃣ Gosok 20 detik",
+            "6️⃣ Bilas",
+            "7️⃣ Keringkan",
+            "8️⃣ Selesai",
+          ],
+          note: "💡 Keterangan: Seret semua 8 simbol sesuai urutan langkah-langkah!",
+          librarySymbols: [
+            { type: "start", text: "Mulai" },
+            { type: "process", text: "Nyalakan keran" },
+            { type: "process", text: "Basahi tangan" },
+            { type: "process", text: "Ambil sabun" },
+            { type: "process", text: "Gosok 20 detik" },
+            { type: "process", text: "Bilas" },
+            { type: "process", text: "Keringkan" },
+            { type: "end", text: "Selesai" },
+          ],
+          expectedOrder: [
+            "Mulai",
+            "Nyalakan keran",
+            "Basahi tangan",
+            "Ambil sabun",
+            "Gosok 20 detik",
+            "Bilas",
+            "Keringkan",
+            "Selesai",
+          ],
+          simulation: {
+            "Nyalakan keran": {
+              emoji: "🚰",
+              text: "Menyalakan keran...",
+            },
+
+            "Basahi tangan": {
+              emoji: "🙌",
+              text: "Membasahi tangan...",
+            },
+
+            "Ambil sabun": {
+              emoji: "🧴",
+              text: "Mengambil sabun...",
+            },
+
+            "Gosok 20 detik": {
+              emoji: "🫧",
+              text: "Menggosok tangan selama 20 detik...",
+              special: true,
+            },
+
+            Bilas: {
+              emoji: "💦",
+              text: "Membilas tangan...",
+            },
+
+            Keringkan: {
+              emoji: "🧻",
+              text: "Mengeringkan tangan...",
+            },
+
+            Selesai: {
+              emoji: "✨",
+              text: "Tangan bersih dan higienis!",
+              special: true,
+            },
+          },
+        },
+        {
+          id: 4,
+          title: "Menghitung Luas Persegi",
+          instructions: [
+            "1️⃣ Mulai",
+            "2️⃣ Input nilai sisi",
+            "3️⃣ Hitung luas = sisi × sisi",
+            "4️⃣ Tampilkan hasil",
+            "5️⃣ Selesai",
+          ],
+          note: "💡 Keterangan: Seret 5 simbol: Mulai, Input Data, Proses hitung, Output hasil, Selesai!",
+          librarySymbols: [
+            { type: "start", text: "Mulai" },
+            { type: "input", text: "Input sisi" },
+            { type: "process", text: "Hitung luas" },
+            { type: "output", text: "Output hasil" },
+            { type: "end", text: "Selesai" },
+          ],
+          expectedOrder: [
+            "Mulai",
+            "Input sisi",
+            "Hitung luas",
+            "Output hasil",
+            "Selesai",
+          ],
+          simulation: {
+            "Input sisi": {
+              emoji: "📏",
+              text: "Memasukkan nilai sisi...",
+            },
+
+            "Hitung luas": {
+              emoji: "✖️",
+              text: "Menghitung sisi × sisi...",
+              special: true,
+            },
+
+            "Output hasil": {
+              emoji: "📊",
+              text: "Menampilkan hasil perhitungan...",
+            },
+
+            Selesai: {
+              emoji: "✅",
+              text: "Perhitungan luas selesai!",
+              special: true,
+            },
+          },
+        },
+        {
+          id: 5,
+          title: "Menyeberang Jalan Aman",
+          instructions: [
+            "1️⃣ Mulai",
+            "2️⃣ Lihat lampu lalu lintas",
+            "3️⃣ Apakah lampu hijau pejalan kaki?",
+            "4️⃣ Jika Ya → Menyeberang",
+            "5️⃣ Jika Tidak → Tunggu",
+            "6️⃣ Selesai",
+          ],
+          note: "💡 Keterangan: Seret 5 simbol dengan 1 keputusan (diamond) untuk kondisi lampu!",
+          librarySymbols: [
+            { type: "start", text: "Mulai" },
+            { type: "process", text: "Lihat lampu" },
+
+            {
+              type: "decision",
+              text: "Hijau?",
+              yes: "Menyeberang",
+              no: "Tunggu",
+            },
+
+            { type: "process", text: "Menyeberang" },
+            { type: "process", text: "Tunggu" },
+            { type: "end", text: "Selesai" },
+          ],
+
+          decisionExpected: {
+            yes: ["Mulai", "Lihat lampu", "Hijau?", "Menyeberang", "Selesai"],
+
+            no: ["Mulai", "Lihat lampu", "Hijau?", "Tunggu", "Selesai"],
+          },
+
+          simulation: {
+            "Lihat lampu": {
+              emoji: "🚦",
+              text: "Melihat lampu lalu lintas...",
+            },
+
+            "Hijau?": {
+              emoji: "👀",
+              text: "Mengecek warna lampu...",
+            },
+
+            Menyeberang: {
+              emoji: "🚶",
+              text: "Menyeberang dengan hati-hati...",
+            },
+
+            Tunggu: {
+              emoji: "⏳",
+              text: "Menunggu lampu hijau pejalan kaki...",
+            },
+
+            Selesai: {
+              emoji: "✅",
+              text: "Berhasil menyeberang dengan aman!",
+              special: true,
+            },
+          },
+        },
+      ];
+
+      function showBumper() {
+        document.getElementById("screen-simulator").classList.add("hidden");
+        document.getElementById("screen-simulator").classList.remove("flex");
+
+        document.getElementById("screen-bumper").classList.remove("hidden");
+        document.getElementById("screen-bumper").classList.add("flex");
+
+        currentScreen = "bumper";
+      }
+
+      function showSimulator() {
+        document.getElementById("screen-bumper").classList.add("hidden");
+        document.getElementById("screen-bumper").classList.remove("flex");
+        document.getElementById("screen-simulator").classList.remove("hidden");
+        document.getElementById("screen-simulator").classList.add("flex");
+        currentScreen = "simulator";
+        loadQuestion();
+      }
+
+      function showGuideModal() {
+        document.getElementById("guide-modal").classList.remove("hidden");
+        document.getElementById("guide-modal").classList.add("flex");
+      }
+
+      function hideGuideModal() {
+        document.getElementById("guide-modal").classList.add("hidden");
+        document.getElementById("guide-modal").classList.remove("flex");
+      }
+
+      function showErrorModal(message, hint) {
+        document.getElementById("error-message").innerHTML = message;
+        document.getElementById("error-hint").innerHTML = hint;
+        document.getElementById("error-modal").classList.remove("hidden");
+        document.getElementById("error-modal").classList.add("flex");
+      }
+
+      function hideErrorModal() {
+        document.getElementById("error-modal").classList.add("hidden");
+        document.getElementById("error-modal").classList.remove("flex");
+      }
+
+      function showSuccessModal(points) {
+        const message =
+          currentQuestionIndex >= questions.length - 1
+            ? "🎓 Semua soal selesai! Kamu hebat!"
+            : "✨ Jawaban benar! Lanjut ke soal berikutnya.";
+
+        const modalContent = `
+        <div class="text-6xl mb-4">
+          🎉
+        </div>
+        <h2 class="text-white font-black text-2xl mb-2">Luar Biasa!</h2>
+        <p class="text-green-100 mb-6">${message}</p>
+        <button onclick="hideSuccessModal()" class="bg-white text-green-600 font-bold px-8 py-3 rounded-xl hover:bg-green-50 transition-all">
+          ${currentQuestionIndex >= questions.length - 1 ? "Selesai" : "Lanjut"}
+        </button>
+      `;
+
+        document
+          .getElementById("success-modal")
+          .querySelector(".bg-gradient-to-br").innerHTML = modalContent;
+        document.getElementById("success-modal").classList.remove("hidden");
+        document.getElementById("success-modal").classList.add("flex");
+      }
+
+      function hideSuccessModal() {
+        document.getElementById("success-modal").classList.add("hidden");
+        document.getElementById("success-modal").classList.remove("flex");
+      }
+
+      // Question Navigation
+      function loadQuestion() {
+        const q = questions[currentQuestionIndex];
+        const isCompleted = completedQuestions.has(currentQuestionIndex);
+
+        document.getElementById("question-number").textContent =
+          `Soal ${q.id}${isCompleted ? " ✓" : ""}`;
+        document.getElementById("question-total").textContent =
+          `dari ${questions.length}`;
+
+        // Build instructions HTML
+        let instructionsHtml = `<strong class="text-white">${q.title}</strong>`;
+        if (isCompleted) {
+          instructionsHtml += ` <span class="text-green-400 font-bold ml-2">✅ Selesai</span>`;
+        }
+        instructionsHtml += `<br><br>`;
+        instructionsHtml += `<div class="text-yellow-300 text-xs font-semibold mb-2">${q.note}</div>`;
+        instructionsHtml += `<div class="text-slate-300 text-xs space-y-1">`;
+        q.instructions.forEach((instruction) => {
+          instructionsHtml += `<div class="py-0.5">${instruction}</div>`;
+        });
+        instructionsHtml += `</div>`;
+
+        document.getElementById("question-text").innerHTML = instructionsHtml;
+
+        if (!isCompleted) {
+          clearCanvas();
+          clearLog();
+          addLog("info", `Soal ${q.id}: ${q.title}`);
+        } else {
+          addLog("success", `✅ Soal ${q.id} sudah selesai`);
+        }
+
+        const shuffledSymbols = shuffleArray(q.librarySymbols);
+
+        loadLibrarySymbols(shuffledSymbols);
+      }
+
+      function prevQuestion() {
+        if (currentQuestionIndex > 0) {
+          currentQuestionIndex--;
+          loadQuestion();
+        }
+      }
+
+      function nextQuestion() {
+        if (currentQuestionIndex < questions.length - 1) {
+          currentQuestionIndex++;
+          loadQuestion();
+        }
+      }
+
+      // Log Functions
+      function clearLog() {
+        document.getElementById("log-content").innerHTML =
+          '<div class="text-slate-500 italic">Menunggu aktivitas...</div>';
+      }
+
+      function addLog(type, message) {
+        const logContent = document.getElementById("log-content");
+        const firstChild = logContent.firstElementChild;
+        if (firstChild && firstChild.classList.contains("italic")) {
+          logContent.innerHTML = "";
+        }
+
+        const colors = {
+          info: "text-blue-400",
+          success: "text-green-400",
+          error: "text-red-400",
+          warning: "text-yellow-400",
+          step: "text-purple-400",
+        };
+
+        const icons = {
+          info: "ℹ️",
+          success: "✅",
+          error: "❌",
+          warning: "⚠️",
+          step: "▶️",
+        };
+
+        const time = new Date().toLocaleTimeString("id-ID", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        });
+
+        const logEntry = document.createElement("div");
+        logEntry.className = `log-entry ${colors[type]} py-1 border-b border-slate-700/50`;
+        logEntry.innerHTML = `<span class="text-slate-500">[${time}]</span> ${icons[type]} ${message}`;
+
+        logContent.appendChild(logEntry);
+        logContent.scrollTop = logContent.scrollHeight;
+      }
+
+      // Canvas Functions
+      function clearCanvas() {
+        canvasSymbols = [];
+        connections = [];
+        selectedSymbol = null;
+        symbolIdCounter = 0;
+        document.getElementById("canvas-symbols").innerHTML = "";
+        document.getElementById("connections-svg").innerHTML = "";
+        resetSimulation();
+        addLog("warning", "Canvas dibersihkan");
+      }
+
+      function shuffleArray(array) {
+        const arr = [...array];
+
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+
+        return arr;
+      }
+
+      function loadLibrarySymbols(symbols) {
+        currentLibrarySymbols = [...symbols];
+        const container = document.getElementById("symbol-library");
+        container.innerHTML = "";
+
+        symbols.forEach((symbol, idx) => {
+          const symbolDiv = document.createElement("div");
+          symbolDiv.className =
+            "flowchart-symbol p-2 rounded-lg bg-slate-700/50 hover:bg-slate-600 border border-slate-600 cursor-grab active:cursor-grabbing transition-all";
+          symbolDiv.draggable = true;
+          symbolDiv.dataset.type = symbol.type;
+          symbolDiv.dataset.text = symbol.text;
+          symbolDiv.dataset.index = idx;
+          symbolDiv.id = "library-symbol-" + idx;
+
+          let html = "";
+          const baseClasses =
+            "w-full flex items-center justify-center py-1 rounded";
+
+          switch (symbol.type) {
+            case "start":
+              html = `<div class="${baseClasses} bg-green-500 text-white text-xs font-bold rounded-full"><span class="truncate">${symbol.text}</span></div>`;
+              break;
+            case "end":
+              html = `<div class="${baseClasses} bg-red-500 text-white text-xs font-bold rounded-full"><span class="truncate">${symbol.text}</span></div>`;
+              break;
+            case "process":
+              html = `<div class="${baseClasses} bg-blue-500 text-white text-xs font-bold"><span class="truncate">${symbol.text}</span></div>`;
+              break;
+            case "decision":
+              html = `<div class="w-full flex items-center justify-center"><div class="w-12 h-12 bg-yellow-500 diamond-shape flex items-center justify-center"><span class="diamond-content text-white text-xs font-bold text-center truncate" style="max-width:30px;">${symbol.text}</span></div></div>`;
+              break;
+            case "input":
+            case "output":
+              html = `<div class="${baseClasses} bg-purple-500 skew-x-[-10deg] text-white text-xs font-bold"><span class="skew-x-[10deg] truncate">${symbol.text}</span></div>`;
+              break;
+          }
+
+          symbolDiv.innerHTML = html;
+          symbolDiv.addEventListener("dragstart", handleLibraryDragStart);
+          container.appendChild(symbolDiv);
+        });
+
+        addLog("success", `${symbols.length} simbol tersedia`);
+      }
+
+      function resetSimulation() {
+        document.getElementById("simulation-content").innerHTML = `
+        <div class="text-center text-slate-400">
+          <svg class="w-12 h-12 mx-auto mb-2 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <p class="font-semibold text-xs">Tekan "Jalankan"</p>
+          <p class="text-xs">untuk melihat simulasi</p>
+        </div>
+      `;
+      }
+
+      // Drag and Drop for Library Symbols
+      function handleLibraryDragStart(e) {
+        const item = e.currentTarget;
+
+        e.dataTransfer.setData("symbolType", item.dataset.type);
+
+        e.dataTransfer.setData("symbolText", item.dataset.text);
+
+        e.dataTransfer.setData("symbolIndex", item.dataset.index);
+
+        e.dataTransfer.effectAllowed = "move";
+      }
+
+      function handleCanvasDragOver(e) {
+        e.preventDefault();
+
+        document.getElementById("flowchart-canvas").style.borderColor = "red";
+      }
+
+      function handleCanvasDrop(e) {
+        e.preventDefault();
+
+        const symbolType = e.dataTransfer.getData("symbolType");
+
+        const symbolText = e.dataTransfer.getData("symbolText");
+
+        const symbolIndex = e.dataTransfer.getData("symbolIndex");
+
+        if (!symbolType) return;
+
+        const canvas = document.getElementById("flowchart-canvas");
+
+        const rect = canvas.getBoundingClientRect();
+
+        const x = e.clientX - rect.left - 50;
+
+        const y = e.clientY - rect.top - 25;
+
+        const originalSymbol = currentLibrarySymbols[Number(symbolIndex)];
+
+        createCanvasSymbol(
+          symbolType,
+          symbolText,
+          Math.max(10, x),
+          Math.max(10, y),
+          originalSymbol,
+        );
+
+        currentLibrarySymbols.splice(Number(symbolIndex), 1);
+
+        loadLibrarySymbols(currentLibrarySymbols);
+      }
+
+      function createCanvasSymbol(type, text, x, y, originalData = {}) {
+        const id = "symbol-" + ++symbolIdCounter;
+
+        const symbol = {
+          id,
+          type,
+          text,
+          x,
+          y,
+          condition: "yes",
+          yes: originalData.yes || null,
+          no: originalData.no || null,
+        };
+
+        canvasSymbols.push(symbol);
+
+        renderCanvasSymbol(symbol);
+
+        document.getElementById("canvas-hint").style.display = "none";
+
+        addLog("info", `Ditambahkan: ${text}`);
+      }
+
+      function renderCanvasSymbol(symbol) {
+        const container = document.getElementById("canvas-symbols");
+        const el = document.createElement("div");
+        el.id = symbol.id;
+        el.className = "canvas-symbol";
+        el.style.left = symbol.x + "px";
+        el.style.top = symbol.y + "px";
+        el.dataset.type = symbol.type;
+
+        let innerHtml = "";
+        const baseClasses = "w-full h-full flex items-center justify-center";
+
+        switch (symbol.type) {
+          case "start":
+            innerHtml = `
+            <div class="${baseClasses} bg-gradient-to-r from-green-500 to-green-600 rounded-full px-4 py-2 min-w-24 shadow-lg">
+              <span class="symbol-text text-white text-xs font-bold">${symbol.text}</span>
+            </div>
+          `;
+            break;
+          case "end":
+            innerHtml = `
+            <div class="${baseClasses} bg-gradient-to-r from-red-500 to-red-600 rounded-full px-4 py-2 min-w-24 shadow-lg">
+              <span class="symbol-text text-white text-xs font-bold">${symbol.text}</span>
+            </div>
+          `;
+            break;
+          case "process":
+            innerHtml = `
+            <div class="${baseClasses} bg-gradient-to-r from-blue-500 to-blue-600 rounded px-4 py-2 min-w-24 shadow-lg">
+              <span class="symbol-text text-white text-xs font-bold">${symbol.text}</span>
+            </div>
+          `;
+            break;
+
+          case "input":
+            innerHtml = `
+    <div
+      class="${baseClasses}
+             bg-gradient-to-r
+             from-purple-500
+             to-purple-600
+             skew-x-[-12deg]
+             px-4 py-2
+             min-w-24
+             shadow-lg"
+    >
+      <span
+        class="symbol-text
+               text-white
+               text-xs
+               font-bold
+               skew-x-[12deg]"
+      >
+        ${symbol.text}
+      </span>
+    </div>
+  `;
+            break;
+
+          case "output":
+            innerHtml = `
+    <div
+      class="${baseClasses}
+             bg-gradient-to-r
+             from-pink-500
+             to-pink-600
+             skew-x-[12deg]
+             px-4 py-2
+             min-w-24
+             shadow-lg"
+    >
+      <span
+        class="symbol-text
+               text-white
+               text-xs
+               font-bold
+               skew-x-[-12deg]"
+      >
+        ${symbol.text}
+      </span>
+    </div>
+  `;
+            break;
+
+          case "decision":
+            innerHtml = `
+    <div class="relative flex items-center gap-3">
+
+      <select
+        class="decision-select
+               w-20
+               text-xs
+               bg-slate-700
+               text-white
+               rounded
+               px-2 py-1"
+        onchange="updateDecisionCondition('${symbol.id}', this.value)"
+        onclick="event.stopPropagation()"
+        onmousedown="event.stopPropagation()"
+      >
+        <option value="yes"
+          ${symbol.condition === "yes" ? "selected" : ""}>
+          Ya
+        </option>
+
+        <option value="no"
+          ${symbol.condition === "no" ? "selected" : ""}>
+          Tidak
+        </option>
+      </select>
+
+      <div
+        class="w-16 h-16
+               bg-gradient-to-r
+               from-yellow-500
+               to-yellow-600
+               shadow-lg
+               diamond-shape
+               flex items-center justify-center"
+      >
+        <span
+          class="symbol-text diamond-content
+                 text-white text-xs font-bold text-center"
+          style="max-width:40px;"
+        >
+          ${symbol.text}
+        </span>
+      </div>
+
+    </div>
+  `;
+            break;
+        }
+
+        innerHtml += `
+        <button class="delete-btn" onclick="deleteSymbol('${symbol.id}', event)">✕</button>
+        <div class="connector connector-top" data-connector="top"></div>
+        <div class="connector connector-bottom" data-connector="bottom"></div>
+        <div class="connector connector-left" data-connector="left"></div>
+        <div class="connector connector-right" data-connector="right"></div>
+      `;
+
+        el.innerHTML = innerHtml;
+
+        const select = el.querySelector(".decision-select");
+
+        if (select) {
+          select.addEventListener("mousedown", (e) => e.stopPropagation());
+          select.addEventListener("click", (e) => e.stopPropagation());
+        }
+
+        // Event listeners
+        el.addEventListener("mousedown", (e) => startDrag(e, symbol.id));
+        el.addEventListener("touchstart", (e) => startDrag(e, symbol.id), {
+          passive: false,
+        });
+        el.addEventListener("click", (e) => selectSymbol(symbol.id, e));
+
+        // Connector events
+        el.querySelectorAll(".connector").forEach((conn) => {
+          conn.addEventListener("mousedown", (e) =>
+            startConnection(e, symbol.id, conn.dataset.connector),
+          );
+          conn.addEventListener(
+            "touchstart",
+            (e) => startConnection(e, symbol.id, conn.dataset.connector),
+            { passive: false },
+          );
+        });
+
+        container.appendChild(el);
+      }
+
+      function updateDecisionCondition(id, value) {
+        const symbol = canvasSymbols.find((s) => s.id === id);
+
+        if (symbol) {
+          symbol.condition = value;
+
+          console.log(id, value);
+
+          addLog("info", `${symbol.text}: ${value === "yes" ? "Ya" : "Tidak"}`);
+        }
+      }
+
+      function deleteSymbol(id, e) {
+        e.stopPropagation();
+
+        const idx = canvasSymbols.findIndex((s) => s.id === id);
+
+        if (idx > -1) {
+          const sym = canvasSymbols[idx];
+
+          currentLibrarySymbols.push({
+            type: sym.type,
+            text: sym.text,
+          });
+
+          loadLibrarySymbols(currentLibrarySymbols);
+
+          addLog("warning", `Dihapus: ${sym.text}`);
+
+          canvasSymbols.splice(idx, 1);
+
+          document.getElementById(id)?.remove();
+
+          connections = connections.filter((c) => c.from !== id && c.to !== id);
+
+          renderConnections();
+
+          if (canvasSymbols.length === 0) {
+            document.getElementById("canvas-hint").style.display = "flex";
+          }
+        }
+      }
+
+      function selectSymbol(id, e) {
+        if (e.target.classList.contains("symbol-text")) return;
+
+        document
+          .querySelectorAll(".canvas-symbol")
+          .forEach((el) => el.classList.remove("selected"));
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.add("selected");
+          selectedSymbol = id;
+        }
+      }
+
+      // Dragging symbols on canvas
+      function startDrag(e, id) {
+        if (
+          e.target.classList.contains("connector") ||
+          e.target.classList.contains("symbol-text") ||
+          e.target.classList.contains("delete-btn") ||
+          e.target.classList.contains("decision-select")
+        )
+          return;
+
+        e.preventDefault();
+        isDragging = true;
+        selectedSymbol = id;
+
+        const el = document.getElementById(id);
+        const rect = el.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+        dragOffset = {
+          x: clientX - rect.left,
+          y: clientY - rect.top,
+        };
+
+        document
+          .querySelectorAll(".canvas-symbol")
+          .forEach((el) => el.classList.remove("selected"));
+        el.classList.add("selected");
+      }
+
+      function handleDrag(e) {
+        if (!isDragging || !selectedSymbol) return;
+
+        e.preventDefault();
+        const canvas = document.getElementById("flowchart-canvas");
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+        let x = clientX - rect.left - dragOffset.x;
+        let y = clientY - rect.top - dragOffset.y;
+
+        // Boundaries
+        x = Math.max(0, Math.min(x, rect.width - 100));
+        y = Math.max(0, Math.min(y, rect.height - 50));
+
+        const el = document.getElementById(selectedSymbol);
+        if (el) {
+          el.style.left = x + "px";
+          el.style.top = y + "px";
+
+          const sym = canvasSymbols.find((s) => s.id === selectedSymbol);
+          if (sym) {
+            sym.x = x;
+            sym.y = y;
+          }
+
+          renderConnections();
+        }
+      }
+
+      function endDrag() {
+        isDragging = false;
+      }
+
+      // Connection handling
+      function startConnection(e, fromId, connector) {
+        e.preventDefault();
+        e.stopPropagation();
+        isConnecting = true;
+        connectionStart = { id: fromId, connector };
+      }
+
+      function handleConnectionMove(e) {
+        if (!isConnecting) return;
+        // Could add visual line preview here
+      }
+
+      function endConnection(e) {
+        if (!isConnecting) return;
+
+        const target = e.target.closest(".connector");
+        if (target) {
+          const targetSymbol = target.closest(".canvas-symbol");
+          if (targetSymbol && targetSymbol.id !== connectionStart.id) {
+            const toId = targetSymbol.id;
+            const toConnector = target.dataset.connector;
+
+            // Check if connection already exists
+            const exists = connections.some(
+              (c) =>
+                (c.from === connectionStart.id && c.to === toId) ||
+                (c.from === toId && c.to === connectionStart.id),
+            );
+
+            if (!exists) {
+              /*let label = "";
+
+              const fromSymbol = canvasSymbols.find(
+                (s) => s.id === connectionStart.id,
+              );
+
+              if (fromSymbol?.type === "decision") {
+                console.log("Decision connector:", connectionStart.connector);
+
+                if (connectionStart.connector === "bottom") {
+                  label = "Ya";
+                }
+
+                if (connectionStart.connector === "right") {
+                  label = "Tidak";
+                }
+              }*/
+
+              connections.push({
+                from: connectionStart.id,
+                fromConnector: connectionStart.connector,
+                to: toId,
+                toConnector,
+              });
+
+              renderConnections();
+
+              const fromSym = canvasSymbols.find(
+                (s) => s.id === connectionStart.id,
+              );
+
+              const toSym = canvasSymbols.find((s) => s.id === toId);
+
+              addLog("info", `Dihubungkan: ${fromSym?.text} → ${toSym?.text}`);
+            }
+          }
+        }
+
+        isConnecting = false;
+        connectionStart = null;
+      }
+
+      function renderConnections() {
+        console.log("Connections =", connections);
+        const svg = document.getElementById("connections-svg");
+        svg.innerHTML = "";
+
+        connections.forEach((conn) => {
+          const fromEl = document.getElementById(conn.from);
+          const toEl = document.getElementById(conn.to);
+          if (!fromEl || !toEl) return;
+
+          const fromRect = fromEl.getBoundingClientRect();
+          const toRect = toEl.getBoundingClientRect();
+          const canvasRect = document
+            .getElementById("flowchart-canvas")
+            .getBoundingClientRect();
+
+          const fromPos = getConnectorPosition(
+            fromRect,
+            conn.fromConnector,
+            canvasRect,
+          );
+          const toPos = getConnectorPosition(
+            toRect,
+            conn.toConnector,
+            canvasRect,
+          );
+
+          // Create path with arrow
+          const path = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "path",
+          );
+          const d = `M ${fromPos.x} ${fromPos.y} L ${toPos.x} ${toPos.y}`;
+          path.setAttribute("d", d);
+          path.setAttribute("stroke", "#6366f1");
+          path.setAttribute("stroke-width", "2");
+          path.setAttribute("fill", "none");
+          path.setAttribute("marker-end", "url(#arrowhead)");
+          path.classList.add("connection-line");
+          path.dataset.from = conn.from;
+          path.dataset.to = conn.to;
+
+          console.log("Drawing", d);
+          svg.appendChild(path);
+          /*if (conn.label) {
+            const midX = (fromPos.x + toPos.x) / 2;
+            const midY = (fromPos.y + toPos.y) / 2;
+
+            const text = document.createElementNS(
+              "http://www.w3.org/2000/svg",
+              "text",
+            );
+
+            text.setAttribute("x", midX);
+            text.setAttribute("y", midY - 8);
+
+            text.setAttribute("fill", "#ffffff");
+            text.setAttribute("font-size", "12");
+            text.setAttribute("font-weight", "bold");
+            text.setAttribute("text-anchor", "middle");
+
+            text.textContent = conn.label;
+
+            svg.appendChild(text);
+          }*/
+        });
+
+        // Add arrowhead marker if not exists
+        if (!svg.querySelector("#arrowhead")) {
+          const defs = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "defs",
+          );
+
+          defs.innerHTML = `
+    <marker id="arrowhead"
+            markerWidth="10"
+            markerHeight="7"
+            refX="9"
+            refY="3.5"
+            orient="auto">
+      <polygon
+        points="0 0, 10 3.5, 0 7"
+        fill="#6366f1"/>
+    </marker>
+  `;
+
+          svg.appendChild(defs);
+        }
+      }
+
+      function getConnectorPosition(rect, connector, canvasRect) {
+        const x = rect.left - canvasRect.left;
+        const y = rect.top - canvasRect.top;
+        const w = rect.width;
+        const h = rect.height;
+
+        switch (connector) {
+          case "top":
+            return { x: x + w / 2, y: y };
+          case "bottom":
+            return { x: x + w / 2, y: y + h };
+          case "left":
+            return { x: x, y: y + h / 2 };
+          case "right":
+            return { x: x + w, y: y + h / 2 };
+          default:
+            return { x: x + w / 2, y: y + h / 2 };
+        }
+      }
+
+      // Simulation Functions
+      function runSimulation() {
+        const question = questions[currentQuestionIndex];
+
+        /* // Check if all symbols are used
+        if (canvasSymbols.length !== question.librarySymbols.length) {
+          showErrorModal(
+            `Simbol belum lengkap!`,
+            `Kamu perlu menggunakan semua ${question.librarySymbols.length} simbol yang disediakan. Saat ini baru ${canvasSymbols.length}.`,
+          );
+          addLog(
+            "error",
+            `Gagal: Hanya ${canvasSymbols.length}/${question.librarySymbols.length} simbol`,
+          );
+          shakeCanvas();
+          return;
+        } */
+
+        // Check if required symbols are used
+        const decision = canvasSymbols.find((s) => s.type === "decision");
+
+        let requiredSymbols = question.librarySymbols.length;
+
+        if (decision && question.decisionExpected) {
+          requiredSymbols =
+            decision.condition === "yes"
+              ? question.decisionExpected.yes.length
+              : question.decisionExpected.no.length;
+        }
+
+        if (canvasSymbols.length < requiredSymbols) {
+          showErrorModal(
+            "Simbol belum lengkap!",
+            `Kamu perlu menggunakan minimal ${requiredSymbols} simbol. Saat ini baru ${canvasSymbols.length}.`,
+          );
+
+          addLog(
+            "error",
+            `Gagal: Hanya ${canvasSymbols.length}/${requiredSymbols} simbol`,
+          );
+
+          shakeCanvas();
+
+          return;
+        }
+
+        // Check if flow order is correct
+        const flowOrder = getFlowOrder();
+        console.log("FLOW ORDER =", flowOrder);
+        let expectedOrder = question.expectedOrder;
+
+        if (decision && question.decisionExpected) {
+          expectedOrder =
+            decision.condition === "yes"
+              ? question.decisionExpected.yes
+              : question.decisionExpected.no;
+        }
+
+        console.log("EXPECTED =", expectedOrder);
+        console.log("CONNECTIONS =", connections);
+        if (!isFlowCorrect(flowOrder, expectedOrder)) {
+          showErrorModal(
+            "Urutan flowchart salah!",
+            "Periksa kembali urutan simbol sesuai dengan langkah-langkah di soal.",
+          );
+
+          addLog("error", "Gagal: Urutan flowchart tidak sesuai");
+
+          shakeCanvas();
+
+          return;
+        }
+
+        // All checks passed!
+        addLog("success", "Flowchart benar! Menjalankan simulasi...");
+        runSimulationAnimation(question);
+      }
+
+      function getFlowOrder() {
+        // Build flow by tracing connections from start
+        const flowOrder = [];
+        const findStart = () => canvasSymbols.find((s) => s.type === "start");
+
+        let current = findStart();
+        if (!current) return [];
+
+        flowOrder.push(current.text);
+        let visited = new Set([current.id]);
+
+        while (current.type !== "end") {
+          let conn;
+
+          if (current.type === "decision") {
+            const targetText =
+              current.condition === "yes" ? current.yes : current.no;
+
+            conn = connections.find((c) => {
+              if (c.from !== current.id) return false;
+
+              const targetSymbol = canvasSymbols.find((s) => s.id === c.to);
+
+              return targetSymbol?.text === targetText;
+            });
+          } else {
+            conn = connections.find((c) => c.from === current.id);
+          }
+
+          if (!conn) break;
+
+          current = canvasSymbols.find((s) => s.id === conn.to);
+
+          if (!current || visited.has(current.id)) break;
+
+          flowOrder.push(current.text);
+
+          visited.add(current.id);
+        }
+
+        return flowOrder;
+      }
+
+      function isFlowCorrect(actual, expected) {
+        if (actual.length !== expected.length) return false;
+
+        for (let i = 0; i < actual.length; i++) {
+          if (actual[i] !== expected[i]) return false;
+        }
+
+        return true;
+      }
+
+      function shakeCanvas() {
+        const canvas = document.getElementById("flowchart-canvas");
+        canvas.classList.add("shake-animation");
+        setTimeout(() => {
+          canvas.classList.remove("shake-animation");
+        }, 500);
+      }
+
+      function runSimulationAnimation(question) {
+        const content = document.getElementById("simulation-content");
+        const simulation = question.simulation;
+        let step = 0;
+
+        // Get flow order to match simulation with actual user's flowchart
+        const flowOrder = getFlowOrder();
+
+        // Highlight symbols in order
+        const symbolElements = document.querySelectorAll(".canvas-symbol");
+        const flowSymbols = [];
+
+        // Build array of symbols in flow order
+        let current = canvasSymbols.find((s) => s.type === "start");
+
+        if (current) {
+          flowSymbols.push(current);
+
+          let visited = new Set([current.id]);
+
+          while (current.type !== "end") {
+            let conn;
+
+            if (current.type === "decision") {
+              const targetText =
+                current.condition === "yes" ? current.yes : current.no;
+
+              conn = connections.find((c) => {
+                if (c.from !== current.id) return false;
+
+                const targetSymbol = canvasSymbols.find((s) => s.id === c.to);
+
+                return targetSymbol?.text === targetText;
+              });
+            } else {
+              conn = connections.find((c) => c.from === current.id);
+            }
+
+            if (!conn) break;
+
+            current = canvasSymbols.find((s) => s.id === conn.to);
+
+            if (!current || visited.has(current.id)) break;
+
+            flowSymbols.push(current);
+
+            visited.add(current.id);
+          }
+        }
+
+        const runStep = () => {
+          if (step >= flowSymbols.length) {
+            addLog("success", "Simulasi selesai!");
+
+            symbolElements.forEach((el) =>
+              el.classList.remove("running-highlight"),
+            );
+
+            setTimeout(() => {
+              completedQuestions.add(currentQuestionIndex);
+
+              if (currentQuestionIndex < questions.length - 1) {
+                currentQuestionIndex++;
+
+                document.getElementById("question-num").textContent =
+                  currentQuestionIndex + 1;
+
+                loadQuestion();
+
+                showSuccessModal(0);
+              } else {
+                showSuccessModal(0);
+              }
+            }, 500);
+
+            return;
+          }
+
+          symbolElements.forEach((el) =>
+            el.classList.remove("running-highlight"),
+          );
+
+          const currentSymbol = flowSymbols[step];
+
+          console.log("CURRENT SYMBOL =", currentSymbol);
+
+          let conditionText = "";
+
+          if (currentSymbol.type === "decision") {
+            conditionText =
+              currentSymbol.condition === "yes"
+                ? " (Jawaban: Ya)"
+                : " (Jawaban: Tidak)";
+          }
+
+          const symbolEl = document.getElementById(currentSymbol.id);
+
+          if (symbolEl) {
+            symbolEl.classList.add("running-highlight");
+          }
+
+          const simStep = simulation[currentSymbol.text];
+
+          if (
+            currentSymbol.type === "decision" &&
+            currentSymbol.condition === "no"
+          ) {
+            content.innerHTML = `
+    <div class="h-full flex flex-col items-center justify-center">
+      <div class="text-5xl mb-3">✅</div>
+      <p class="text-white font-bold text-center">
+        Tanah masih basah.
+        <br>
+        Tidak perlu menyiram.
+      </p>
+    </div>
+  `;
+
+            addLog("step", "Tanah masih basah, tidak perlu menyiram");
+
+            step++;
+
+            setTimeout(runStep, 1200);
+
+            return;
+          }
+
+          if (simStep) {
+            const isSpecial = simStep.special || false;
+
+            content.innerHTML = `
+      <div class="h-full flex flex-col items-center justify-center p-3">
+        <div class="text-center experiment-animation">
+          <div class="text-5xl mb-3 ${isSpecial ? "animate-bounce" : ""}">
+            ${simStep.emoji}
+          </div>
+
+          <p class="text-white font-bold text-xs ${
+            isSpecial ? "text-yellow-300" : ""
+          }">
+  ${simStep.text}${conditionText}
+</p>
+        </div>
+      </div>
+    `;
+
+            addLog("step", simStep.text);
+          }
+
+          step++;
+
+          setTimeout(runStep, 1200);
+        };
+
+        runStep();
+      }
+
+      function resetCurrentQuestion() {
+        loadQuestion();
+        addLog("info", "Soal di-reset");
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        document.getElementById("question-num").textContent =
+          currentQuestionIndex + 1;
+        document.addEventListener("mousemove", (e) => {
+          handleDrag(e);
+          handleConnectionMove(e);
+        });
+        document.addEventListener(
+          "touchmove",
+          (e) => {
+            handleDrag(e);
+          },
+          { passive: false },
+        );
+
+        document.addEventListener("mouseup", (e) => {
+          endDrag();
+          endConnection(e);
+        });
+        document.addEventListener("touchend", (e) => {
+          endDrag();
+          endConnection(e);
+        });
+
+        // Click outside to deselect
+        document
+          .getElementById("flowchart-canvas")
+          .addEventListener("click", (e) => {
+            if (
+              e.target.id === "flowchart-canvas" ||
+              e.target.id === "canvas-symbols"
+            ) {
+              document
+                .querySelectorAll(".canvas-symbol")
+                .forEach((el) => el.classList.remove("selected"));
+              selectedSymbol = null;
+            }
+          });
+
+        // Initialize Element SDK
+        if (window.elementSdk) {
+          const defaultConfig = {
+            app_title: "Menyusun Flowchart Percobaan",
+          };
+
+          window.elementSdk.init({
+            defaultConfig,
+            onConfigChange: async (config) => {
+              // Update UI based on config if needed
+            },
+            mapToCapabilities: (config) => ({
+              recolorables: [],
+              borderables: [],
+              fontEditable: undefined,
+              fontSizeable: undefined,
+            }),
+            mapToEditPanelValues: (config) =>
+              new Map([
+                ["app_title", config.app_title || defaultConfig.app_title],
+              ]),
+          });
+        }
+
+        // Event listener untuk tombol Lanjutkan
+        const btnLanjutkan = document.getElementById("btn-lanjutkan");
+        if (btnLanjutkan) {
+          btnLanjutkan.addEventListener("click", (e) => {
+            e.preventDefault();
+            showBumper();
+          });
+        }
+
+        loadQuestion();
+      });
+
+      // Virtual Keyboard Variables
+      let activeEditingSymbolId = null;
+      let keyboardText = "";
+      let isCapsLock = false;
+      let isSymbolsMode = false;
+
+      // Open keyboard for specific symbol
+      function openKeyboardForSymbol(symbolId, e) {
+        if (e) {
+          e.stopPropagation();
+          e.preventDefault();
+        }
+
+        // Don't open if we're dragging
+        if (isDragging) return;
+
+        const sym = canvasSymbols.find((s) => s.id === symbolId);
+        if (sym) {
+          showKeyboard(symbolId, sym.text);
+        }
+      }
+
+      // Keyboard Functions
+      function showKeyboard(symbolId, currentText) {
+        activeEditingSymbolId = symbolId;
+        keyboardText = currentText || "";
+
+        document.getElementById("keyboard-preview").textContent =
+          keyboardText || "|";
+        document.getElementById("keyboard-modal").classList.remove("hidden");
+        document.getElementById("keyboard-modal").classList.add("flex");
+
+        // Reset keyboard state
+        isCapsLock = false;
+        isSymbolsMode = false;
+        updateKeyboardDisplay();
+
+        addLog("info", "Keyboard virtual terbuka");
+      }
+
+      function hideKeyboard() {
+        // Save text to symbol
+        if (activeEditingSymbolId) {
+          const sym = canvasSymbols.find((s) => s.id === activeEditingSymbolId);
+          if (sym) {
+            sym.text = keyboardText || "Teks";
+
+            // Update symbol display
+            const el = document.getElementById(activeEditingSymbolId);
+            if (el) {
+              const textEl = el.querySelector(".symbol-text");
+              if (textEl) {
+                textEl.textContent = sym.text;
+              }
+            }
+            addLog("info", `Teks disimpan: "${sym.text}"`);
+          }
+        }
+
+        document.getElementById("keyboard-modal").classList.add("hidden");
+        document.getElementById("keyboard-modal").classList.remove("flex");
+        activeEditingSymbolId = null;
+      }
+
+      function initKeyboard() {
+        const container = document.getElementById("keyboard-container");
+        if (!container) return;
+
+        container.addEventListener("click", (e) => {
+          const key = e.target.closest(".keyboard-key");
+          if (!key) return;
+
+          // Visual feedback
+          key.classList.add("key-pressed");
+          setTimeout(() => key.classList.remove("key-pressed"), 100);
+
+          const keyValue = key.dataset.key;
+          const action = key.dataset.action;
+
+          if (action) {
+            handleKeyboardAction(action);
+          } else if (keyValue !== undefined) {
+            handleKeyPress(keyValue);
+          }
+        });
+      }
+
+      function handleKeyPress(key) {
+        if (isCapsLock && key.length === 1 && key.match(/[a-z]/)) {
+          key = key.toUpperCase();
+        }
+
+        keyboardText += key;
+        updateKeyboardPreview();
+      }
+
+      function handleKeyboardAction(action) {
+        switch (action) {
+          case "backspace":
+            keyboardText = keyboardText.slice(0, -1);
+            updateKeyboardPreview();
+            break;
+
+          case "caps":
+            isCapsLock = !isCapsLock;
+            updateKeyboardDisplay();
+            break;
+
+          case "symbols":
+            isSymbolsMode = !isSymbolsMode;
+            updateKeyboardDisplay();
+            break;
+
+          case "done":
+            hideKeyboard();
+            break;
+        }
+      }
+
+      function updateKeyboardPreview() {
+        const preview = document.getElementById("keyboard-preview");
+        preview.textContent = keyboardText || "|";
+      }
+
+      function updateKeyboardDisplay() {
+        // Update caps lock button
+        const capsKey = document.getElementById("caps-key");
+        if (capsKey) {
+          capsKey.classList.toggle("caps-active", isCapsLock);
+          capsKey.textContent = isCapsLock ? "CAPS" : "Caps";
+        }
+
+        // Update symbols button
+        const symbolsKey = document.getElementById("symbols-key");
+        const symbolsKey2 = document.getElementById("symbols-key-2");
+        if (symbolsKey) {
+          symbolsKey.classList.toggle("symbols-active", isSymbolsMode);
+        }
+
+        // Update letter keys for caps
+        document
+          .querySelectorAll("#main-keyboard .keyboard-key[data-key]")
+          .forEach((key) => {
+            const keyValue = key.dataset.key;
+            if (keyValue && keyValue.length === 1 && keyValue.match(/[a-z]/i)) {
+              key.textContent = isCapsLock
+                ? keyValue.toUpperCase()
+                : keyValue.toLowerCase();
+            }
+          });
+
+        // Toggle symbols layout
+        const symbolsLayout = document.getElementById("symbols-layout");
+        const mainKeyboard = document.getElementById("main-keyboard");
+
+        if (isSymbolsMode) {
+          symbolsLayout.classList.remove("hidden");
+          mainKeyboard.classList.add("hidden");
+        } else {
+          symbolsLayout.classList.add("hidden");
+          mainKeyboard.classList.remove("hidden");
+        }
+      }
+    </script>
+    <script>
+      (function () {
+        function c() {
+          var b = a.contentDocument || a.contentWindow.document;
+          if (b) {
+            var d = b.createElement("script");
+            d.innerHTML =
+              "window.__CF$cv$params={r:'a05b7cd6cefdfd94',t:'MTc4MDQ1NjA0Nw=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";
+            b.getElementsByTagName("head")[0].appendChild(d);
+          }
+        }
+        if (document.body) {
+          var a = document.createElement("iframe");
+          a.height = 1;
+          a.width = 1;
+          a.style.position = "absolute";
+          a.style.top = 0;
+          a.style.left = 0;
+          a.style.border = "none";
+          a.style.visibility = "hidden";
+          document.body.appendChild(a);
+          if ("loading" !== document.readyState) c();
+          else if (window.addEventListener)
+            document.addEventListener("DOMContentLoaded", c);
+          else {
+            var e = document.onreadystatechange || function () {};
+            document.onreadystatechange = function (b) {
+              e(b);
+              "loading" !== document.readyState &&
+                ((document.onreadystatechange = e), c());
+            };
+          }
+        }
+      })();
+    </script>
+  </body>
+</html>
